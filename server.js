@@ -1,11 +1,16 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
-const TweetAnalyzer = require('./ai-analyzer');
+const { AdvancedTweetAnalyzer, CostCalculator } = require('./advanced-ai-analyzer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const analyzer = new TweetAnalyzer(process.env.OPENAI_API_KEY);
+const analyzer = new AdvancedTweetAnalyzer();
+
+// Maliyet hesaplamasını başlangıçta göster
+if (process.env.SHOW_COST_ESTIMATE) {
+  CostCalculator.printCostEstimate(1000);
+}
 
 app.use(cors());
 app.use(express.json());
