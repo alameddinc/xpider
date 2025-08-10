@@ -1,0 +1,16 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+README.md
+.env
+.DS_Store
+*.png
+*.html
+*.css
+manifest.json
+content.js
+background.js
+popup.js
+popup.html
+icon*.png
