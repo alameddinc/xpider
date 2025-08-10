@@ -1,9 +1,11 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const TweetAnalyzer = require('./ai-analyzer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const analyzer = new TweetAnalyzer(process.env.OPENAI_API_KEY);
 
 app.use(cors());
 app.use(express.json());
@@ -109,6 +111,60 @@ app.get('/api/stats', async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching stats:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/analyze', async (req, res) => {
+  try {
+    const { tweet_text, username } = req.body;
+    
+    if (!tweet_text) {
+      return res.status(400).json({ success: false, error: 'Tweet text is required' });
+    }
+    
+    const analysis = await analyzer.analyzeTweet(tweet_text, username);
+    const categoryInfo = analyzer.getCategoryInfo(analysis.category);
+    
+    res.json({
+      success: true,
+      analysis: {
+        ...analysis,
+        ...categoryInfo
+      }
+    });
+  } catch (error) {
+    console.error('Error analyzing tweet:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/analyze-batch', async (req, res) => {
+  try {
+    const { tweets } = req.body;
+    
+    if (!tweets || !Array.isArray(tweets)) {
+      return res.status(400).json({ success: false, error: 'Tweets array is required' });
+    }
+    
+    const results = await Promise.all(
+      tweets.map(async (tweet) => {
+        const analysis = await analyzer.analyzeTweet(tweet.tweet_text, tweet.username);
+        const categoryInfo = analyzer.getCategoryInfo(analysis.category);
+        return {
+          tweet_id: tweet.tweet_id,
+          ...analysis,
+          ...categoryInfo
+        };
+      })
+    );
+    
+    res.json({
+      success: true,
+      analyses: results
+    });
+  } catch (error) {
+    console.error('Error analyzing batch:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 });
